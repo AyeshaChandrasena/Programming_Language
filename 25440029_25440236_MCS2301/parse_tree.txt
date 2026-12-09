@@ -1,0 +1,3 @@
+[Expr [OrExpr [AndExpr [NotExpr [CompExpr [AddExpr [AddExpr [AddExpr [MulExpr [PowExpr [PowExpr [PowExpr [Atom '2']] '^' [Atom '3']] '^' [Atom '2']]]] '-' [MulExpr [PowExpr [Atom '4']]]] '-' [MulExpr [MulExpr [PowExpr [Atom '1']]] '*' [PowExpr [Atom '9']]]]]]]]]
+[Expr [OrExpr [AndExpr [NotExpr [CompExpr [AddExpr [AddExpr [MulExpr [PowExpr [Atom '1']]]] '+' [MulExpr [PowExpr [Atom '2']]]] '<=' [AddExpr [MulExpr [PowExpr [Atom '3']]]]]] 'and' [NotExpr [CompExpr [AddExpr [MulExpr [PowExpr [Atom '4']]]] '!=' [AddExpr [MulExpr [PowExpr [Atom '5']]]]]]]]]
+[Expr [OrExpr [AndExpr [NotExpr [CompExpr [AddExpr [AddExpr [MulExpr [MulExpr [MulExpr [PowExpr [Atom '7']]] '%' [PowExpr [Atom '3']]] '*' [PowExpr [Atom '2']]]] '+' [MulExpr [PowExpr [Atom '1']]]]]]]]]

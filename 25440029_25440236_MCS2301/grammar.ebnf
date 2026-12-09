@@ -1,0 +1,49 @@
+(* MiniLang grammar, EBNF.
+   Variant: d1 = 9, d2 = 6.
+   Rule 1: d1 = 9 is odd, so ^ is left-associative.
+   Construct A (d1 = 9): comparisons <= and != (same level as < and ==, non-associative).
+   Construct B (d2 = 6): modulo e1 % e2 (same level and associativity as * /). *)
+
+Program   ::= Expr EOF ;
+
+(* The three "form" expressions (let, fun, if) are not themselves operands of
+   binary operators: they may appear only where a full Expr is expected (e.g.
+   as the whole program, or inside parentheses, or as a let/if sub-expression),
+   never as the left or right side of +, *, and, etc. without parentheses.
+   This, together with the strict precedence ladder below, is what keeps the
+   grammar unambiguous: at every point exactly one rule applies next. *)
+
+Expr      ::= LetExpr | FunExpr | IfExpr | OrExpr ;
+
+LetExpr   ::= "let" IDENT "=" Expr "in" Expr ;
+FunExpr   ::= "let" "fun" IDENT "(" IDENT ")" "=" Expr "in" Expr ;
+IfExpr    ::= "if" Expr "then" Expr "else" Expr ;
+
+(* Boolean operators: or lowest, then and, then not. Left-associative chains
+   for or/and are encoded as repetition (*), not left recursion. *)
+OrExpr    ::= AndExpr { "or" AndExpr } ;
+AndExpr   ::= NotExpr { "and" NotExpr } ;
+NotExpr   ::= "not" NotExpr | CompExpr ;
+
+(* Comparison is non-associative: at most one comparison operator, so
+   "a < b < c" is a syntax error, not a parse ambiguity. *)
+CompExpr  ::= AddExpr [ CompOp AddExpr ] ;
+CompOp    ::= "<" | "==" | "<=" | "!=" ;
+
+(* Additive and multiplicative levels are left-associative, encoded as loops. *)
+AddExpr   ::= MulExpr { ("+" | "-") MulExpr } ;
+MulExpr   ::= PowExpr { ("*" | "/" | "%") PowExpr } ;
+
+(* ^ is left-associative in this variant (d1 = 9 is odd). *)
+PowExpr   ::= Atom { "^" Atom } ;
+
+Atom      ::= INT
+            | "true"
+            | "false"
+            | IDENT "(" Expr ")"        (* function call f(e) *)
+            | IDENT                     (* variable *)
+            | "(" Expr ")" ;            (* grouping *)
+
+(* Lexical categories (see lexer.py): *)
+IDENT     ::= LETTER { LETTER | DIGIT | "_" } ;
+INT       ::= DIGIT { DIGIT } ;
