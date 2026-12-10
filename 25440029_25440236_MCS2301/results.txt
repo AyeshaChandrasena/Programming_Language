@@ -1,4 +1,257 @@
-=== tests/public\01_arithmetic.ml
+=== tests\01_arith_pow.ml
+# Left-associative ^ (2^3^2 = (2^3)^2 = 64) and truncating division toward zero.
+# expect ast: (let a (^ (^ 2 3) 2) (let b (/ (- 0 a) 7) b))
+# expect check: OK
+# expect static: -9
+# expect dynamic: -9
+let a = 2 ^ 3 ^ 2 in
+let b = (0 - a) / 7 in
+b
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\01_arith_pow.ml
+(let a (^ (^ 2 3) 2) (let b (/ (- 0 a) 7) b))
+[PASS] expected: (let a (^ (^ 2 3) 2) (let b (/ (- 0 a) 7) b))
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\01_arith_pow.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\01_arith_pow.ml --scope=static
+-9
+[PASS] expected: -9
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\01_arith_pow.ml --scope=dynamic
+-9
+[PASS] expected: -9
+
+=== tests\02_comparisons.ml
+# Construct A (<=, !=) alongside the core <, ==.
+# expect ast: (let x 5 (let y 10 (and (and (and (<= x y) (!= x y)) (not (== x y))) (< y 15))))
+# expect check: OK
+# expect static: true
+# expect dynamic: true
+let x = 5 in
+let y = 10 in
+(x <= y) and (x != y) and not (x == y) and (y < 15)
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\02_comparisons.ml
+(let x 5 (let y 10 (and (and (and (<= x y) (!= x y)) (not (== x y))) (< y 15))))
+[PASS] expected: (let x 5 (let y 10 (and (and (and (<= x y) (!= x y)) (not (== x y))) (< y 15))))
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\02_comparisons.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\02_comparisons.ml --scope=static
+true
+[PASS] expected: true
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\02_comparisons.ml --scope=dynamic
+true
+[PASS] expected: true
+
+=== tests\03_modulo.ml
+# Construct B (%): result takes the sign of the left operand.
+# expect ast: (let a (- 0 17) (% a 5))
+# expect check: OK
+# expect static: -2
+# expect dynamic: -2
+let a = 0 - 17 in
+a % 5
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\03_modulo.ml
+(let a (- 0 17) (% a 5))
+[PASS] expected: (let a (- 0 17) (% a 5))
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\03_modulo.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\03_modulo.ml --scope=static
+-2
+[PASS] expected: -2
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\03_modulo.ml --scope=dynamic
+-2
+[PASS] expected: -2
+
+=== tests\04_functions.ml
+# Function definition and composition (non-recursive, one int param).
+# expect ast: (fun square n (* n n) (fun addOne n (+ n 1) (call addOne (call square 4))))
+# expect check: OK
+# expect static: 17
+# expect dynamic: 17
+let fun square(n) = n * n in
+let fun addOne(n) = n + 1 in
+addOne(square(4))
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\04_functions.ml
+(fun square n (* n n) (fun addOne n (+ n 1) (call addOne (call square 4))))
+[PASS] expected: (fun square n (* n n) (fun addOne n (+ n 1) (call addOne (call square 4))))
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\04_functions.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\04_functions.ml --scope=static
+17
+[PASS] expected: 17
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\04_functions.ml --scope=dynamic
+17
+[PASS] expected: 17
+
+=== tests\05_scope_shadow.ml
+# Task 4.4 (1/2): x is rebound after addx is defined; static sees x=1 (definition site), dynamic sees x=100 (call site).
+# expect ast: (let x 1 (fun addx n (+ n x) (let x 100 (call addx 5))))
+# expect check: OK
+# expect static: 6
+# expect dynamic: 105
+let x = 1 in
+let fun addx(n) = n + x in
+let x = 100 in
+addx(5)
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\05_scope_shadow.ml
+(let x 1 (fun addx n (+ n x) (let x 100 (call addx 5))))
+[PASS] expected: (let x 1 (fun addx n (+ n x) (let x 100 (call addx 5))))
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\05_scope_shadow.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\05_scope_shadow.ml --scope=static
+6
+[PASS] expected: 6
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\05_scope_shadow.ml --scope=dynamic
+105
+[PASS] expected: 105
+
+=== tests\06_scope_nested_call.ml
+# Task 4.4 (2/2): wrapper shadows y before calling twice; static keeps twice's own y=2, dynamic picks up wrapper's y=1000.
+# expect ast: (let y 2 (fun twice n (* n y) (fun wrapper n (let y 1000 (call twice n)) (call wrapper 3))))
+# expect check: OK
+# expect static: 6
+# expect dynamic: 3000
+let y = 2 in
+let fun twice(n) = n * y in
+let fun wrapper(n) = let y = 1000 in twice(n) in
+wrapper(3)
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\06_scope_nested_call.ml
+(let y 2 (fun twice n (* n y) (fun wrapper n (let y 1000 (call twice n)) (call wrapper 3))))
+[PASS] expected: (let y 2 (fun twice n (* n y) (fun wrapper n (let y 1000 (call twice n)) (call wrapper 3))))
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\06_scope_nested_call.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\06_scope_nested_call.ml --scope=static
+6
+[PASS] expected: 6
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\06_scope_nested_call.ml --scope=dynamic
+3000
+[PASS] expected: 3000
+
+=== tests\07_type_error_if_branches.ml
+# Type error: if branches have different types (int vs bool).
+# expect ast: (if (< 1 2) 3 true)
+# expect check: TYPE ERROR: if branches have different types: int and bool
+if 1 < 2 then 3 else true
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\07_type_error_if_branches.ml
+(if (< 1 2) 3 true)
+[PASS] expected: (if (< 1 2) 3 true)
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\07_type_error_if_branches.ml
+TYPE ERROR: if branches have different types: int and bool
+[PASS] expected: TYPE ERROR: if branches have different types: int and bool
+
+=== tests\08_type_error_undeclared_var.ml
+# Type error: undeclared variable.
+# expect ast: (+ x 1)
+# expect check: TYPE ERROR: undeclared variable 'x'
+x + 1
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\08_type_error_undeclared_var.ml
+(+ x 1)
+[PASS] expected: (+ x 1)
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\08_type_error_undeclared_var.ml
+TYPE ERROR: undeclared variable 'x'
+[PASS] expected: TYPE ERROR: undeclared variable 'x'
+
+=== tests\09_parse_error_missing_paren.ml
+# Parse error: missing closing parenthesis.
+# expect ast: PARSE ERROR at 4:1: expected )
+(1 + 2
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\09_parse_error_missing_paren.ml
+PARSE ERROR at 4:1: expected )
+[PASS] expected: PARSE ERROR at 4:1: expected )
+
+=== tests\10_parse_error_chained_comparison.ml
+# Parse error: comparison is non-associative, so chaining is not allowed.
+# expect ast: PARSE ERROR at 3:7: expected eof
+1 < 2 < 3
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\10_parse_error_chained_comparison.ml
+PARSE ERROR at 3:7: expected eof
+[PASS] expected: PARSE ERROR at 3:7: expected eof
+
+=== tests\11_runtime_div_by_zero.ml
+# Runtime error: division by zero (type-checks fine; fails at run time).
+# expect ast: (let a 10 (/ a (- a 10)))
+# expect check: OK
+# expect static: RUNTIME ERROR: division by zero
+# expect dynamic: RUNTIME ERROR: division by zero
+let a = 10 in
+a / (a - 10)
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\11_runtime_div_by_zero.ml
+(let a 10 (/ a (- a 10)))
+[PASS] expected: (let a 10 (/ a (- a 10)))
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\11_runtime_div_by_zero.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\11_runtime_div_by_zero.ml --scope=static
+RUNTIME ERROR: division by zero
+[PASS] expected: RUNTIME ERROR: division by zero
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\11_runtime_div_by_zero.ml --scope=dynamic
+RUNTIME ERROR: division by zero
+[PASS] expected: RUNTIME ERROR: division by zero
+
+=== tests\12_runtime_negative_exponent.ml
+# Runtime error: negative exponent (type-checks fine; fails at run time).
+# expect ast: (let n (- 0 2) (^ 3 n))
+# expect check: OK
+# expect static: RUNTIME ERROR: negative exponent
+# expect dynamic: RUNTIME ERROR: negative exponent
+let n = 0 - 2 in
+3 ^ n
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\12_runtime_negative_exponent.ml
+(let n (- 0 2) (^ 3 n))
+[PASS] expected: (let n (- 0 2) (^ 3 n))
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\12_runtime_negative_exponent.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\12_runtime_negative_exponent.ml --scope=static
+RUNTIME ERROR: negative exponent
+[PASS] expected: RUNTIME ERROR: negative exponent
+
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\12_runtime_negative_exponent.ml --scope=dynamic
+RUNTIME ERROR: negative exponent
+[PASS] expected: RUNTIME ERROR: negative exponent
+
+=== tests\public\01_arithmetic.ml
 # Precedence of + - * / and a single ^
 # expect ast: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
 # expect check: OK
@@ -6,23 +259,23 @@
 # expect dynamic: 17
 1 + 2 * 3 ^ 2 - 8 / 4
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests/public\01_arithmetic.ml
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\public\01_arithmetic.ml
 (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
 [PASS] expected: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests/public\01_arithmetic.ml
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\public\01_arithmetic.ml
 OK
 [PASS] expected: OK
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests/public\01_arithmetic.ml --scope=static
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\public\01_arithmetic.ml --scope=static
 17
 [PASS] expected: 17
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests/public\01_arithmetic.ml --scope=dynamic
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\public\01_arithmetic.ml --scope=dynamic
 17
 [PASS] expected: 17
 
-=== tests/public\02_let_if.ml
+=== tests\public\02_let_if.ml
 # let, if, comparison and boolean operators
 # expect ast: (let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
 # expect check: OK
@@ -31,23 +284,23 @@ $ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py
 let x = 5 in
 if x < 10 and not (x == 3) then x * 2 else 0
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests/public\02_let_if.ml
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\public\02_let_if.ml
 (let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
 [PASS] expected: (let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests/public\02_let_if.ml
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\public\02_let_if.ml
 OK
 [PASS] expected: OK
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests/public\02_let_if.ml --scope=static
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\public\02_let_if.ml --scope=static
 10
 [PASS] expected: 10
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests/public\02_let_if.ml --scope=dynamic
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\public\02_let_if.ml --scope=dynamic
 10
 [PASS] expected: 10
 
-=== tests/public\03_scoping.ml
+=== tests\public\03_scoping.ml
 # Static vs dynamic scoping (the example in the assignment brief)
 # expect ast: (let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
 # expect check: OK
@@ -60,43 +313,43 @@ if scale(2) < 10 and not (rate == 0)
 then scale(2) + 1
 else 0
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests/public\03_scoping.ml
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\public\03_scoping.ml
 (let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
 [PASS] expected: (let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests/public\03_scoping.ml
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\public\03_scoping.ml
 OK
 [PASS] expected: OK
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests/public\03_scoping.ml --scope=static
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\public\03_scoping.ml --scope=static
 7
 [PASS] expected: 7
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests/public\03_scoping.ml --scope=dynamic
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py run tests\public\03_scoping.ml --scope=dynamic
 0
 [PASS] expected: 0
 
-=== tests/public\04_type_error.ml
+=== tests\public\04_type_error.ml
 # Branches of an if have different types
 # expect ast: (if (< 1 2) 3 false)
 # expect check: TYPE ERROR
 if 1 < 2 then 3 else false
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests/public\04_type_error.ml
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\public\04_type_error.ml
 (if (< 1 2) 3 false)
 [PASS] expected: (if (< 1 2) 3 false)
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests/public\04_type_error.ml
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py check tests\public\04_type_error.ml
 TYPE ERROR: if branches have different types: int and bool
 [PASS] expected: TYPE ERROR
 
-=== tests/public\05_parse_error.ml
+=== tests\public\05_parse_error.ml
 # Missing 'in' after the let binding
 # expect ast: PARSE ERROR at 3:11
 let x = 3 x + 1
 
-$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests/public\05_parse_error.ml
+$ C:\Users\Lenovo\AppData\Local\Programs\Python\Python311\python.exe minilang.py ast tests\public\05_parse_error.ml
 PARSE ERROR at 3:11: expected in
 [PASS] expected: PARSE ERROR at 3:11
 
-15/15 passed
+53/53 passed
