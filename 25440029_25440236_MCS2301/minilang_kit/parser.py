@@ -1,13 +1,21 @@
-"""Recursive-descent parser for MiniLang (Task 2) - TO BE WRITTEN.
+"""Recursive-descent parser for MiniLang (Task 2).
 
-The helper methods below handle the token stream and produce parse errors
-in the required format. Write one parse_... method per nonterminal of your
-grammar (grammar.ebnf), and rewrite left-recursive rules as loops
-(left-associative) or right recursion (right-associative).
+There is one parse_... method per nonterminal of grammar.ebnf. Recursive
+descent cannot handle left recursion, because the method would call itself
+forever without consuming a token. Left-recursive rules are therefore
+rewritten as loops:
+
+    X ::= X op Y | Y      becomes      X ::= Y { op Y }
+
+Each time round the loop, the tree built so far becomes the left operand,
+which keeps the operator left-associative.
 """
-from .ast_nodes import Node
+from .ast_nodes import BinOp, Bool, Node, Num, Var
 from .errors import ParseError
 from .lexer import Token, tokenize
+
+ADD_OPS = ("+", "-")
+MUL_OPS = ("*", "/")
 
 
 class Parser:
@@ -29,6 +37,11 @@ class Parser:
     def check(self, kind: str, value: str | None = None) -> bool:
         tok = self.peek()
         return tok.kind == kind and (value is None or tok.value == value)
+
+    def check_op(self, ops: tuple[str, ...]) -> bool:
+        """Return whether the next token is one of the given operators."""
+        tok = self.peek()
+        return tok.kind == "OP" and tok.value in ops
 
     def match(self, kind: str, value: str | None = None) -> bool:
         """Consume the next token if it matches; return whether it did."""
@@ -53,9 +66,49 @@ class Parser:
         return node
 
     def parse_expr(self) -> Node:
-        # TODO: implement your grammar, starting from the lowest-precedence
-        # level (let / if / fun, then or, and, not, comparison, ...).
-        raise NotImplementedError("parser not implemented yet")
+        # TODO: let, fun, if, or, and, not and comparisons.
+        return self.parse_add()
+
+    def parse_add(self) -> Node:
+        # AddExpr ::= MulExpr { AddOp MulExpr }
+        left = self.parse_mul()
+        while self.check_op(ADD_OPS):
+            op = self.advance().value
+            left = BinOp(op, left, self.parse_mul())
+        return left
+
+    def parse_mul(self) -> Node:
+        # MulExpr ::= PowExpr { MulOp PowExpr }
+        left = self.parse_pow()
+        while self.check_op(MUL_OPS):
+            op = self.advance().value
+            left = BinOp(op, left, self.parse_pow())
+        return left
+
+    def parse_pow(self) -> Node:
+        # PowExpr ::= Atom { "^" Atom }   (left-associative: d1 = 9 is odd)
+        left = self.parse_atom()
+        while self.match("OP", "^"):
+            left = BinOp("^", left, self.parse_atom())
+        return left
+
+    def parse_atom(self) -> Node:
+        # Atom ::= INT | "true" | "false" | IDENT | "(" Expr ")"
+        # TODO: function calls, IDENT "(" Expr ")".
+        tok = self.peek()
+        if self.match("INT"):
+            return Num(int(tok.value))
+        if self.match("KEYWORD", "true"):
+            return Bool(True)
+        if self.match("KEYWORD", "false"):
+            return Bool(False)
+        if self.match("IDENT"):
+            return Var(tok.value)
+        if self.match("OP", "("):
+            node = self.parse_expr()
+            self.expect("OP", ")")
+            return node
+        raise ParseError(tok.line, tok.col, "expression")
 
 
 def parse(source: str) -> Node:
