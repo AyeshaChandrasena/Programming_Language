@@ -1,5 +1,5 @@
 (* MiniLang grammar (Task 1).
-   Precedence, lowest to highest: or, and, not, comparison, + -, * /, ^.
+   Precedence, lowest to highest: or, and, not, comparison, + -, * / %, ^.
    Each level refers only to itself and the next tighter level.
    Left recursion makes an operator left-associative. *)
 
@@ -19,13 +19,15 @@ NotExpr  ::= "not" NotExpr | CompExpr ;
 
 (* Not recursive, so comparisons are non-associative: a < b < c is an error. *)
 CompExpr ::= AddExpr CompOp AddExpr | AddExpr ;
-CompOp   ::= "<" | "==" ;
+(* "<=" and "!=" are variant construct A (d1 = 9). *)
+CompOp   ::= "<" | "==" | "<=" | "!=" ;
 
 AddExpr  ::= AddExpr AddOp MulExpr | MulExpr ;
 AddOp    ::= "+" | "-" ;
 
 MulExpr  ::= MulExpr MulOp PowExpr | PowExpr ;
-MulOp    ::= "*" | "/" ;
+(* "%" is variant construct B (d2 = 6). *)
+MulOp    ::= "*" | "/" | "%" ;
 
 (* Variant rule 1: d1 = 9 is odd, so ^ is left-associative. *)
 PowExpr  ::= PowExpr "^" Atom | Atom ;
