@@ -1,0 +1,42 @@
+(* MiniLang grammar (Task 1).
+   Precedence, lowest to highest: or, and, not, comparison, + -, * /, ^.
+   Each level refers only to itself and the next tighter level.
+   Left recursion makes an operator left-associative. *)
+
+Program  ::= Expr EOF ;
+
+(* let, fun and if extend as far right as possible. To use one as an
+   operand, put it in parentheses: 1 + (let x = 2 in x). *)
+Expr     ::= LetExpr | FunExpr | IfExpr | OrExpr ;
+
+LetExpr  ::= "let" IDENT "=" Expr "in" Expr ;
+FunExpr  ::= "let" "fun" IDENT "(" IDENT ")" "=" Expr "in" Expr ;
+IfExpr   ::= "if" Expr "then" Expr "else" Expr ;
+
+OrExpr   ::= OrExpr "or" AndExpr | AndExpr ;
+AndExpr  ::= AndExpr "and" NotExpr | NotExpr ;
+NotExpr  ::= "not" NotExpr | CompExpr ;
+
+(* Not recursive, so comparisons are non-associative: a < b < c is an error. *)
+CompExpr ::= AddExpr CompOp AddExpr | AddExpr ;
+CompOp   ::= "<" | "==" ;
+
+AddExpr  ::= AddExpr AddOp MulExpr | MulExpr ;
+AddOp    ::= "+" | "-" ;
+
+MulExpr  ::= MulExpr MulOp PowExpr | PowExpr ;
+MulOp    ::= "*" | "/" ;
+
+(* Variant rule 1: d1 = 9 is odd, so ^ is left-associative. *)
+PowExpr  ::= PowExpr "^" Atom | Atom ;
+
+Atom     ::= INT | "true" | "false"
+           | IDENT
+           | IDENT "(" Expr ")"
+           | "(" Expr ")" ;
+
+(* Tokens, as produced by lexer.py. Keywords are not IDENTs. *)
+IDENT    ::= LETTER { LETTER | DIGIT | "_" } ;
+INT      ::= DIGIT { DIGIT } ;
+LETTER   ::= "A" | ... | "Z" | "a" | ... | "z" ;
+DIGIT    ::= "0" | ... | "9" ;
