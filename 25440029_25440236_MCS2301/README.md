@@ -18,8 +18,8 @@ d1 = 9 (from 25440029) and d2 = 6 (from 25440236), as in `variant.txt`.
 ## Status
 
 The lexer, AST classes and test runner come from the starter kit.
-The grammar (`grammar.ebnf`), parse trees (`parse_tree.txt`) and parser are complete.
-The type checker and interpreter are not written yet.
+The grammar (`grammar.ebnf`), parse trees (`parse_tree.txt`), parser and type
+checker are complete. The interpreter is not written yet.
 
 ## Commands
 

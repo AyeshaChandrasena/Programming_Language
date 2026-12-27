@@ -7,7 +7,7 @@ type_of follows the attribute grammar, with one case per AST node type:
     returned type   synthesised attribute: computed from the types of the
                     children, and passed up the tree
 """
-from .ast_nodes import BinOp, Bool, Let, Node, Not, Num, Var
+from .ast_nodes import BinOp, Bool, Call, FunDef, If, Let, Node, Not, Num, Var
 from .errors import TypeCheckError
 
 INT, BOOL, FUN = "int", "bool", "int -> int"
@@ -31,6 +31,9 @@ def type_of(node: Node, env: dict[str, str]) -> str:
         case Var(name):
             if name not in env:
                 raise TypeCheckError(f"undeclared variable '{name}'")
+            if env[name] == FUN:
+                # Functions can only be called; they are not values.
+                raise TypeCheckError(f"function '{name}' used as a variable")
             return env[name]
         case Not(expr):
             t = type_of(expr, env)
@@ -44,8 +47,35 @@ def type_of(node: Node, env: dict[str, str]) -> str:
             # {**env, ...} makes a new environment and leaves env unchanged.
             value_type = type_of(value, env)
             return type_of(body, {**env, name: value_type})
-    # TODO: If, FunDef and Call.
-    raise NotImplementedError(f"type checking of {type(node).__name__}")
+        case If(cond, then_branch, else_branch):
+            cond_type = type_of(cond, env)
+            if cond_type != BOOL:
+                raise TypeCheckError(f"if condition must be bool, got {cond_type}")
+            then_type = type_of(then_branch, env)
+            else_type = type_of(else_branch, env)
+            if then_type != else_type:
+                raise TypeCheckError("if branches have different types: "
+                                     f"{then_type} and {else_type}")
+            return then_type
+        case FunDef(name, param, body, rest):
+            # The body sees the parameter but not the function's own name,
+            # because functions are not recursive.
+            body_type = type_of(body, {**env, param: INT})
+            if body_type != INT:
+                raise TypeCheckError(
+                    f"function '{name}' must return int, got {body_type}")
+            return type_of(rest, {**env, name: FUN})
+        case Call(name, arg):
+            if name not in env:
+                raise TypeCheckError(f"undeclared function '{name}'")
+            if env[name] != FUN:
+                raise TypeCheckError(f"'{name}' is not a function, it is {env[name]}")
+            arg_type = type_of(arg, env)
+            if arg_type != INT:
+                raise TypeCheckError(
+                    f"argument of '{name}' must be int, got {arg_type}")
+            return INT
+    raise TypeError(f"unknown AST node: {type(node).__name__}")
 
 
 def type_of_binop(op: str, left: str, right: str) -> str:
