@@ -10,7 +10,7 @@ rewritten as loops:
 Each time round the loop, the tree built so far becomes the left operand,
 which keeps the operator left-associative.
 """
-from .ast_nodes import BinOp, Bool, Node, Not, Num, Var
+from .ast_nodes import BinOp, Bool, Call, FunDef, If, Let, Node, Not, Num, Var
 from .errors import ParseError
 from .lexer import Token, tokenize
 
@@ -67,8 +67,46 @@ class Parser:
         return node
 
     def parse_expr(self) -> Node:
-        # TODO: let, fun and if.
+        # Expr ::= LetExpr | FunExpr | IfExpr | OrExpr
+        if self.match("KEYWORD", "let"):
+            # LetExpr and FunExpr both start with "let"; the next token decides.
+            if self.match("KEYWORD", "fun"):
+                return self.parse_fun()
+            return self.parse_let()
+        if self.match("KEYWORD", "if"):
+            return self.parse_if()
         return self.parse_or()
+
+    def parse_let(self) -> Node:
+        # LetExpr ::= "let" IDENT "=" Expr "in" Expr   ("let" already read)
+        name = self.expect("IDENT").value
+        self.expect("OP", "=")
+        value = self.parse_expr()
+        self.expect("KEYWORD", "in")
+        body = self.parse_expr()
+        return Let(name, value, body)
+
+    def parse_fun(self) -> Node:
+        # FunExpr ::= "let" "fun" IDENT "(" IDENT ")" "=" Expr "in" Expr
+        # ("let" "fun" already read)
+        name = self.expect("IDENT").value
+        self.expect("OP", "(")
+        param = self.expect("IDENT").value
+        self.expect("OP", ")")
+        self.expect("OP", "=")
+        body = self.parse_expr()
+        self.expect("KEYWORD", "in")
+        rest = self.parse_expr()
+        return FunDef(name, param, body, rest)
+
+    def parse_if(self) -> Node:
+        # IfExpr ::= "if" Expr "then" Expr "else" Expr   ("if" already read)
+        cond = self.parse_expr()
+        self.expect("KEYWORD", "then")
+        then_branch = self.parse_expr()
+        self.expect("KEYWORD", "else")
+        else_branch = self.parse_expr()
+        return If(cond, then_branch, else_branch)
 
     def parse_or(self) -> Node:
         # OrExpr ::= AndExpr { "or" AndExpr }
@@ -124,8 +162,8 @@ class Parser:
         return left
 
     def parse_atom(self) -> Node:
-        # Atom ::= INT | "true" | "false" | IDENT | "(" Expr ")"
-        # TODO: function calls, IDENT "(" Expr ")".
+        # Atom ::= INT | "true" | "false" | IDENT | IDENT "(" Expr ")"
+        #        | "(" Expr ")"
         tok = self.peek()
         if self.match("INT"):
             return Num(int(tok.value))
@@ -134,6 +172,10 @@ class Parser:
         if self.match("KEYWORD", "false"):
             return Bool(False)
         if self.match("IDENT"):
+            if self.match("OP", "("):       # a call, not a variable
+                arg = self.parse_expr()
+                self.expect("OP", ")")
+                return Call(tok.value, arg)
             return Var(tok.value)
         if self.match("OP", "("):
             node = self.parse_expr()
