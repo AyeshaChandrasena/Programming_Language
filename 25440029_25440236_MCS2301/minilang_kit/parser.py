@@ -10,10 +10,11 @@ rewritten as loops:
 Each time round the loop, the tree built so far becomes the left operand,
 which keeps the operator left-associative.
 """
-from .ast_nodes import BinOp, Bool, Node, Num, Var
+from .ast_nodes import BinOp, Bool, Node, Not, Num, Var
 from .errors import ParseError
 from .lexer import Token, tokenize
 
+COMP_OPS = ("<", "==", "<=", "!=")    # <= and != are variant construct A (d1 = 9)
 ADD_OPS = ("+", "-")
 MUL_OPS = ("*", "/", "%")    # % is variant construct B (d2 = 6)
 
@@ -66,8 +67,38 @@ class Parser:
         return node
 
     def parse_expr(self) -> Node:
-        # TODO: let, fun, if, or, and, not and comparisons.
-        return self.parse_add()
+        # TODO: let, fun and if.
+        return self.parse_or()
+
+    def parse_or(self) -> Node:
+        # OrExpr ::= AndExpr { "or" AndExpr }
+        left = self.parse_and()
+        while self.match("KEYWORD", "or"):
+            left = BinOp("or", left, self.parse_and())
+        return left
+
+    def parse_and(self) -> Node:
+        # AndExpr ::= NotExpr { "and" NotExpr }
+        left = self.parse_not()
+        while self.match("KEYWORD", "and"):
+            left = BinOp("and", left, self.parse_not())
+        return left
+
+    def parse_not(self) -> Node:
+        # NotExpr ::= "not" NotExpr | CompExpr
+        if self.match("KEYWORD", "not"):
+            return Not(self.parse_not())
+        return self.parse_comp()
+
+    def parse_comp(self) -> Node:
+        # CompExpr ::= AddExpr [ CompOp AddExpr ]
+        # "if", not "while": comparisons are non-associative, so a second
+        # comparison operator is left unread and becomes a parse error.
+        left = self.parse_add()
+        if self.check_op(COMP_OPS):
+            op = self.advance().value
+            return BinOp(op, left, self.parse_add())
+        return left
 
     def parse_add(self) -> Node:
         # AddExpr ::= MulExpr { AddOp MulExpr }
