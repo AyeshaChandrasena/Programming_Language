@@ -15,7 +15,7 @@ from .errors import ParseError
 from .lexer import Token, tokenize
 
 ADD_OPS = ("+", "-")
-MUL_OPS = ("*", "/")
+MUL_OPS = ("*", "/", "%")    # % is variant construct B (d2 = 6)
 
 
 class Parser:
