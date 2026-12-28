@@ -1,21 +1,71 @@
-"""Interpreter for MiniLang (Task 4) - TO BE WRITTEN.
+"""Interpreter for MiniLang (Task 4).
 
-scope is 'static' or 'dynamic'. Raise RuntimeErrorML(message) for run-time
-errors such as division by zero.
+evaluate(node, env, scope) follows the big-step rules  env |- e => v : it
+returns the value v of the expression e in the environment env, which maps
+each visible name to its value. The type checker has already accepted the
+program, so operand types are not checked again here.
 
-Integer division rounds toward zero, so (0 - 7) / 2 is -3. Python's // rounds
-down (-7 // 2 is -4), so do not use it directly for negative operands.
-A negative exponent in ^ is a run-time error.
+scope is 'static' or 'dynamic'; it only matters for function calls.
 """
-from .ast_nodes import Node
-from .errors import RuntimeErrorML  # noqa: F401  (you will need it)
+from .ast_nodes import BinOp, Bool, If, Let, Node, Not, Num, Var
 
 
 def evaluate(node: Node, env: dict, scope: str):
-    # TODO: one case per node type. Under static scoping a function value
-    # must remember its defining environment (a closure); under dynamic
-    # scoping the body is evaluated in the environment at the call.
-    raise NotImplementedError("interpreter not implemented yet")
+    match node:
+        case Num(value) | Bool(value):
+            return value
+        case Var(name):
+            return env[name]
+        case Not(expr):
+            return not evaluate(expr, env, scope)
+        case BinOp("and", left, right):
+            # Short-circuit: right is evaluated only if left is true.
+            return evaluate(left, env, scope) and evaluate(right, env, scope)
+        case BinOp("or", left, right):
+            # Short-circuit: right is evaluated only if left is false.
+            return evaluate(left, env, scope) or evaluate(right, env, scope)
+        case BinOp(op, left, right):
+            return apply_op(op, evaluate(left, env, scope),
+                            evaluate(right, env, scope))
+        case Let(name, value, body):
+            # {**env, ...} makes a new environment and leaves env unchanged.
+            bound = evaluate(value, env, scope)
+            return evaluate(body, {**env, name: bound}, scope)
+        case If(cond, then_branch, else_branch):
+            # Only the chosen branch is evaluated.
+            if evaluate(cond, env, scope):
+                return evaluate(then_branch, env, scope)
+            return evaluate(else_branch, env, scope)
+    # TODO: FunDef and Call.
+    raise NotImplementedError(f"evaluation of {type(node).__name__}")
+
+
+def apply_op(op: str, a, b):
+    """Apply a binary operator (other than and/or) to two values."""
+    match op:
+        case "+":
+            return a + b
+        case "-":
+            return a - b
+        case "*":
+            return a * b
+        # TODO: / and % must round toward zero (Python rounds down), and
+        # division by zero and negative exponents must be run-time errors.
+        case "/":
+            return a // b
+        case "%":
+            return a % b
+        case "^":
+            return a ** b
+        case "<":
+            return a < b
+        case "<=":
+            return a <= b
+        case "==":
+            return a == b
+        case "!=":
+            return a != b
+    raise ValueError(f"unknown operator: {op}")
 
 
 def format_value(value) -> str:
