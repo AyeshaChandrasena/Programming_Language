@@ -7,7 +7,18 @@ program, so operand types are not checked again here.
 
 scope is 'static' or 'dynamic'; it only matters for function calls.
 """
-from .ast_nodes import BinOp, Bool, If, Let, Node, Not, Num, Var
+from dataclasses import dataclass
+
+from .ast_nodes import BinOp, Bool, Call, FunDef, If, Let, Node, Not, Num, Var
+
+
+@dataclass
+class Closure:
+    """A function value: its parameter, its body, and the environment in
+    which it was defined (used only under static scoping)."""
+    param: str
+    body: Node
+    env: dict
 
 
 def evaluate(node: Node, env: dict, scope: str):
@@ -36,8 +47,19 @@ def evaluate(node: Node, env: dict, scope: str):
             if evaluate(cond, env, scope):
                 return evaluate(then_branch, env, scope)
             return evaluate(else_branch, env, scope)
-    # TODO: FunDef and Call.
-    raise NotImplementedError(f"evaluation of {type(node).__name__}")
+        case FunDef(name, param, body, rest):
+            # The body is not evaluated until the function is called.
+            closure = Closure(param, body, env)
+            return evaluate(rest, {**env, name: closure}, scope)
+        case Call(name, arg):
+            closure = env[name]
+            arg_value = evaluate(arg, env, scope)
+            # The only difference between the scoping modes: free variables
+            # of the body are looked up where the function was defined
+            # (static) or where it is called (dynamic).
+            base = closure.env if scope == "static" else env
+            return evaluate(closure.body, {**base, closure.param: arg_value}, scope)
+    raise TypeError(f"unknown AST node: {type(node).__name__}")
 
 
 def apply_op(op: str, a, b):
